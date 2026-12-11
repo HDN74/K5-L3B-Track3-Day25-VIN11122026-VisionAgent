@@ -42,9 +42,9 @@ Chạy `run_lab.py probe` trên 3 ảnh probe qua endpoint Qwen3-VL-4B-Instruct 
 
 | Ảnh | trace_id | raw_box | gold_box (0–1000) | IoU |
 |---|---|---|---|---|
-| `probe_dmg` | a4ec2cb9e9b04aa8 | [112, 142, 909, 890] | [612, 422, 812, 642] | 0.0738 |
-| `probe_inv` | 7b8efb820458437d | [170, 780, 447, 827] | [172, 779, 441, 825] | 0.9110 |
-| `probe_pod` | 6fa8f1f2fac64305 | [722, 599, 819, 689] | [738, 596, 859, 706] | 0.4942 |
+| `probe_dmg` | 4232c55a775748a3 | [112, 142, 909, 890] | [612, 422, 812, 642] | 0.0738 |
+| `probe_inv` | ceff6352d1af4baf | [170, 780, 447, 827] | [172, 779, 441, 825] | 0.9110 |
+| `probe_pod` | 641a7d71aa1549f4 | [722, 599, 819, 689] | [738, 596, 859, 706] | 0.4942 |
 
 Bảng mean IoU của 6 giả thuyết (scale × order) trên 3 ảnh:
 
@@ -57,7 +57,7 @@ Bảng mean IoU của 6 giả thuyết (scale × order) trên 3 ảnh:
 | relative01 | xyxy | 0.0000 |
 | relative01 | yxyx | 0.0000 |
 
-**Kết luận: `inferred_scale = norm1000`, `inferred_order = xyxy`**, đã điền vào `converter.py`. Giá trị raw box lên tới 909 và 890 nên không thể là thang 0–1, và nếu là pixel tuyệt đối thì vượt kích thước ảnh 704×544. Ở `probe_inv` box của model gần như trùng gold (IoU 0.91) khi giữ thứ tự xyxy trong hệ 0–1000, trong khi đảo trục cho IoU gần 0. Mean IoU chung của giả thuyết đứng đầu là 0.493 và thấp hơn hẳn các giả thuyết khác hai bậc độ lớn. IoU thấp ở `probe_dmg` không do sai quy ước mà do khoanh vùng: model khoanh gần cả tờ phiếu thay vì hình vẽ vết nứt, vì "hư hại" ở đây là hình vẽ chứ không phải vật thể thật. Mẫu chỉ có 3 ảnh nên kết luận mang tính chỉ báo, nhưng khoảng cách giữa giả thuyết đứng đầu và các giả thuyết còn lại là rõ ràng. Probe được chạy 3 lần (9 trace trong `raw_traces.jsonl`): lần 1 và 2 trên bộ ảnh đầu, lần 3 sau khi thay `probe_inv`; bảng trên là lần chạy cuối.
+**Kết luận: `inferred_scale = norm1000`, `inferred_order = xyxy`**, đã điền vào `converter.py`. Giá trị raw box lên tới 909 và 890 nên không thể là thang 0–1, và nếu là pixel tuyệt đối thì vượt kích thước ảnh 704×544. Ở `probe_inv` box của model gần như trùng gold (IoU 0.91) khi giữ thứ tự xyxy trong hệ 0–1000, trong khi đảo trục cho IoU gần 0. Mean IoU chung của giả thuyết đứng đầu là 0.493 và thấp hơn hẳn các giả thuyết khác hai bậc độ lớn. IoU thấp ở `probe_dmg` không do sai quy ước mà do khoanh vùng: model khoanh gần cả tờ phiếu thay vì hình vẽ vết nứt, vì "hư hại" ở đây là hình vẽ chứ không phải vật thể thật. Mẫu chỉ có 3 ảnh nên kết luận mang tính chỉ báo, nhưng khoảng cách giữa giả thuyết đứng đầu và các giả thuyết còn lại là rõ ràng. Probe được chạy 3 lần (9 trace probe trong `raw_traces.jsonl`): hai lần đầu trên bộ ảnh ban đầu (dòng 1–6), lần cuối sau khi thay ảnh `probe_inv` và nối tiếp sau trace sweep (dòng 14–16); bảng trên là lần chạy cuối.
 
 ## 3. Token-Budget Sweep
 
