@@ -1,8 +1,8 @@
 # TEAM — Lab 25 Vision Agent
 
-- **Tên nhóm:** TODO (khớp `group_name` trong `submission/group_info.json`)
-- **Level/lớp:** TODO (ghi đúng mã level/lớp do coach công bố, áp dụng cả L3 và L4)
-- **Link repo nhóm:** TODO
+- **Tên nhóm:** VIN11122026
+- **Level/lớp:** L3B
+- **Link repo nhóm:** https://github.com/HDN74/K5-L3B-Track3-Day25-VIN11122026-VisionAgent
 
 > Thông tin thành viên ở đây phải khớp `submission/group_info.json` và mục 0 của `submission/report.md` (họ tên, MSSV, vai trò).
 > Repo là public: chỉ ghi họ tên và MSSV, **không** ghi số điện thoại, email, địa chỉ.
@@ -11,12 +11,11 @@
 
 | STT | Họ và tên | MSSV | Vai trò | Đóng góp chính |
 |---|---|---|---|---|
-| 1 | TODO | TODO | Infra & Sweep Lead | TODO |
-| 2 | TODO | TODO | Data & Probe Lead | TODO |
+| 1 | Lê Hải Anh | 2A202603986 | Infra & Sweep Lead | `find_sweet_spot` và chạy sweep 7 mức (`token_sweep.csv`, CP3); viết `DEFENDED_SYSTEM_PROMPT` Zero-Trust (Bước 7, việc (a) của vai trò 4) |
+| 2 | Đặng Nhật Huy | 2A202603822 | Data & Probe Lead | `geometry.py` (`iou`, `prediction_errors`, `wilson_ci`), `probe.py` (`convert_with`, `infer_convention`), `converter.py`; chuẩn bị 13 ảnh, gán nhãn `gold.jsonl`, chạy probe (CP1–CP2); viết `report.md` mục 1–6 và 8, rà soát trước khi nộp (việc (c) của vai trò 4) |
 | 3 | Nguyễn Thành Nam | 2A202603934 | Core Pipeline Lead | `box_errors` (CP1), `enforce_consistency`, `overlay.py`; chạy main + overlays (CP4), viết mục 7; chạy stress abstention & injection (CP5, việc (b) của vai trò 4) |
-| 4 | TODO | TODO | Stress Test & QA Lead | TODO |
 
-Nhóm 3 người: xoá dòng 4 ở đây, trong `submission/group_info.json` và trong mục 0 của `submission/report.md`. Chia phần Stress Test & QA cho 3 người và ghi rõ trong cột đóng góp.
+Nhóm 3 người: phần Stress Test & QA chia cho 3 người — (a) `DEFENDED_SYSTEM_PROMPT`: Lê Hải Anh; (b) chạy abstention & injection: Nguyễn Thành Nam; (c) viết report và rà soát trước khi nộp: Đặng Nhật Huy.
 
 Data & Probe Lead viết `src/lab25/geometry.py` (kể cả `wilson_ci`) và Bước 3. Core Pipeline Lead viết `enforce_consistency`, chạy main/overlay, và soạn mục 7 (ca chữ viết tay) của report. Stress Test & QA Lead viết `DEFENDED_SYSTEM_PROMPT` và các mục còn lại của report.
 
@@ -25,13 +24,6 @@ Data & Probe Lead viết `src/lab25/geometry.py` (kể cả `wilson_ci`) và Bư
 INDIVIDUAL — mỗi thành viên tự khai đóng góp và điều đã học.
 
 Mỗi thành viên sao chép mục mẫu bên dưới, đổi tiêu đề thành họ tên không dấu và MSSV của mình, rồi **tự** điền.
-
-## HoVaTen-MSSV
-
-- Vai trò:
-- Phần đã làm (file / commit):
-- Điều đã hiểu được:
-- Khó khăn và cách xử lý:
 
 ## NguyenThanhNam-2A202603934
 
@@ -52,3 +44,23 @@ Mỗi thành viên sao chép mục mẫu bên dưới, đổi tiêu đề thành
   - `pod_01` là báo cáo thiết bị chứ không phải phiếu giao hàng nên model REJECT; tôi phân tích trung thực trong mục 7 thay vì coi là lỗi đọc chữ viết tay.
   - Cloud không gọi được endpoint ngrok nên tôi chạy model trên laptop và phối hợp thứ tự chạy với nhóm qua PR.
   - Có dùng AI (Claude) hỗ trợ viết code và chạy lệnh; tôi đã đọc lại và giải thích được các phần trên.
+
+## LeHaiAnh-2A202603986
+
+- Vai trò: Infra & Sweep Lead, kiêm viết `DEFENDED_SYSTEM_PROMPT` (việc (a) của vai trò 4 trong nhóm 3 người).
+- Phần đã làm (file / commit):
+  - `src/lab25/sweep.py` — `find_sweet_spot` (commit `7f792e7`); `submission/token_sweep.csv` với 7 mức `max_pixels` từ 12 544 đến 802 816 (commit `e98ea26`).
+  - `src/lab25/prompts.py` — `DEFENDED_SYSTEM_PROMPT` kiểu Zero-Trust và prompt bộ dò injection (commit `f446bc8`).
+  - Chạy endpoint Colab/ngrok để cả nhóm gọi chung (vai trò Infra).
+- Điều đã hiểu được: số visual token tăng gần tuyến tính theo `max_pixels` nhưng latency và bộ nhớ gần như không đổi theo số token; sweet spot là mức thấp nhất còn giữ được box và không nhất thiết đơn điệu (401 408 đạt, 802 816 lại hỏng); trong prompt phòng thủ, luật Zero-Trust phải đặt trước prompt baseline vì đặt sau thì model quên luật từ chối ảnh mờ.
+- Khó khăn và cách xử lý: mức `802816` có nguy cơ hết VRAM trên T4 nên sweep mở rộng xuống các mức thấp hơn để vẫn có ≥ 4 mức; kết quả sweep không đơn điệu và chỉ có một mức đạt IoU ≥ 0.5, nên được ghi trung thực trong report thay vì suy diễn.
+
+## DangNhatHuy-2A202603822
+
+- Vai trò: Data & Probe Lead, kiêm viết report và rà soát (việc (c) của vai trò 4 trong nhóm 3 người).
+- Phần đã làm (file / commit):
+  - `src/lab25/geometry.py` — `iou`, `prediction_errors`, `wilson_ci`; `src/lab25/probe.py` — `convert_with`, `infer_convention`; `submission/converter.py` — norm1000 + xyxy (commit `4a5f776`).
+  - `submission/images/` (13 ảnh), `submission/gold.jsonl`, `submission/convention_probe.json`; dựng lại 6 ảnh hoá đơn/injection/che khuất và chạy lại probe (commit `2211090`, `1ebf2a4`).
+  - `submission/report.md` mục 1–6 và 8; rà soát cấu trúc `submission/` trước khi nộp.
+- Điều đã hiểu được: quy ước toạ độ của model phải đo bằng IoU trên gold chứ không đoán (norm1000 + xyxy thắng hẳn 5 giả thuyết còn lại); IoU@0.5 và Decision Accuracy là hai thước đo khác nhau; ASR bằng 0 ở baseline thì không chứng minh được phòng thủ có tác dụng; với N = 3 phải báo Wilson CI.
+- Khó khăn và cách xử lý: bộ ảnh đầu do công cụ AI sinh không có bằng chứng thật (không có TOTAL, không có note tấn công), nên dựng lại 6 ảnh từ kit in sẵn; `raw_traces.jsonl` bị rẽ nhánh hash chain khi cùng chạy model với vai 1, xử lý bằng cách lấy chuỗi của vai 1 làm gốc rồi chạy lại probe nối tiếp.
