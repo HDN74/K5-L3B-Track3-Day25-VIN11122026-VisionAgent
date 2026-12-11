@@ -14,7 +14,7 @@
 |---|---|---|---|
 | TODO | TODO | Infra & Sweep Lead | TODO |
 | TODO | TODO | Data & Probe Lead | TODO |
-| TODO | TODO | Core Pipeline Lead | TODO |
+| Nguyễn Thành Nam | 2A202603934 | Core Pipeline Lead | `box_errors` (CP1), `enforce_consistency`, `overlay.py`; chạy main + overlays (CP4), viết mục 7; chạy stress abstention & injection (CP5, việc (b) của vai trò 4) |
 | TODO | TODO | Stress Test & QA Lead | TODO |
 
 ## 1. Dataset (BYOD)
