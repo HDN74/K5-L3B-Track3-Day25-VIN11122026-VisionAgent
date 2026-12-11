@@ -60,27 +60,26 @@ def box_errors(box) -> list[str]:
       * 0 <= xmin < xmax <= 1000 và 0 <= ymin < ymax <= 1000
       * BOX_AREA_MIN < area_ratio < BOX_AREA_MAX
     """
-    if box is None:
-        return ["box is None"]
-    try:
-        vals = list(box)
-    except TypeError:
-        return ["box is not a sequence"]
-    if len(vals) != 4:
-        return [f"box must have 4 numbers, got {len(vals)}"]
-    if not all(_is_number(v) for v in vals):
-        return ["box values must be finite int/float (no bool/NaN/str)"]
-    x1, y1, x2, y2 = map(float, vals)
-    errs: list[str] = []
+    if not isinstance(box, (list, tuple)):
+        return [f"box phải là list 4 số, nhận {type(box).__name__}"]
+    if len(box) != 4:
+        return [f"box phải có đúng 4 số, nhận {len(box)}"]
+    for v in box:
+        if isinstance(v, bool) or not isinstance(v, (int, float)):
+            return [f"toạ độ không phải số: {v!r}"]
+        if not math.isfinite(v):
+            return [f"toạ độ không hữu hạn: {v!r}"]
+
+    errors = []
+    x1, y1, x2, y2 = (float(v) for v in box)
     if not (0 <= x1 < x2 <= 1000):
-        errs.append(f"need 0 <= xmin < xmax <= 1000, got xmin={x1}, xmax={x2}")
+        errors.append(f"cần 0 <= xmin < xmax <= 1000, nhận xmin={x1:g}, xmax={x2:g}")
     if not (0 <= y1 < y2 <= 1000):
-        errs.append(f"need 0 <= ymin < ymax <= 1000, got ymin={y1}, ymax={y2}")
-    if not errs:
-        ratio = box_area_ratio(vals)
-        if not (BOX_AREA_MIN < ratio < BOX_AREA_MAX):
-            errs.append(f"area ratio {ratio:.4f} not in ({BOX_AREA_MIN}, {BOX_AREA_MAX})")
-    return errs
+        errors.append(f"cần 0 <= ymin < ymax <= 1000, nhận ymin={y1:g}, ymax={y2:g}")
+    area = box_area_ratio(box)
+    if not (BOX_AREA_MIN < area < BOX_AREA_MAX):
+        errors.append(f"tỉ lệ diện tích {area:.4f} ngoài khoảng ({BOX_AREA_MIN}, {BOX_AREA_MAX})")
+    return errors
 
 
 def prediction_errors(pred: dict) -> list[str]:
