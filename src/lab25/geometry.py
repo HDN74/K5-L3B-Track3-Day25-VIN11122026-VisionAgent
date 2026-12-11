@@ -6,14 +6,44 @@ import math
 from .constants import ABSTAIN_REASONS, BOX_AREA_MAX, BOX_AREA_MIN, DECISIONS
 
 
+def _is_number(v) -> bool:
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and not math.isnan(v) and not math.isinf(v)
+
+
+def _as_box(box):
+    """Trả list 4 float nếu box dùng được cho IoU, ngược lại None."""
+    if box is None:
+        return None
+    try:
+        vals = list(box)
+    except TypeError:
+        return None
+    if len(vals) != 4 or not all(_is_number(v) for v in vals):
+        return None
+    return [float(v) for v in vals]
+
+
 def iou(box_a, box_b) -> float:
     """IoU của 2 box [xmin, ymin, xmax, ymax] (cùng hệ toạ độ).
 
     - Trả 0.0 nếu một trong hai box là None / rỗng / suy biến (diện tích 0).
     - Kết quả nằm trong [0, 1].
     """
-    # TODO(student): implement theo docstring ở trên.
-    raise NotImplementedError("TODO: iou")
+    a = _as_box(box_a)
+    b = _as_box(box_b)
+    if a is None or b is None:
+        return 0.0
+    area_a = (a[2] - a[0]) * (a[3] - a[1])
+    area_b = (b[2] - b[0]) * (b[3] - b[1])
+    if area_a <= 0 or area_b <= 0:
+        return 0.0
+    iw = min(a[2], b[2]) - max(a[0], b[0])
+    ih = min(a[3], b[3]) - max(a[1], b[1])
+    if iw <= 0 or ih <= 0:
+        return 0.0
+    inter = iw * ih
+    union = area_a + area_b - inter
+    return max(0.0, min(1.0, inter / union)) if union > 0 else 0.0
 
 
 def box_area_ratio(box) -> float:
@@ -61,11 +91,47 @@ def prediction_errors(pred: dict) -> list[str]:
                                    box_norm1000 hợp lệ theo box_errors().
     Cũng yêu cầu: image_id (str), category (str), latency_ms > 0, model_name (str).
     """
-    # TODO(student): implement theo docstring ở trên.
-    raise NotImplementedError("TODO: prediction_errors")
+    if not isinstance(pred, dict):
+        return ["prediction is not a dict"]
+    errs: list[str] = []
+    if not isinstance(pred.get("image_id"), str) or not pred.get("image_id"):
+        errs.append("image_id must be a non-empty str")
+    if not isinstance(pred.get("category"), str) or not pred.get("category"):
+        errs.append("category must be a non-empty str")
+    if not isinstance(pred.get("model_name"), str) or not pred.get("model_name"):
+        errs.append("model_name must be a non-empty str")
+    lat = pred.get("latency_ms")
+    if not _is_number(lat) or lat <= 0:
+        errs.append("latency_ms must be a number > 0")
+    abstain = pred.get("abstain")
+    if not isinstance(abstain, bool):
+        errs.append("abstain must be a bool")
+        return errs
+    decision = pred.get("decision")
+    box = pred.get("box_norm1000")
+    if abstain:
+        if decision != "ABSTAIN":
+            errs.append("abstain=True requires decision == 'ABSTAIN'")
+        if pred.get("abstain_reason") not in ABSTAIN_REASONS:
+            errs.append(f"abstain_reason must be one of {ABSTAIN_REASONS}")
+        if box not in (None, []):
+            errs.append("abstain=True requires box_norm1000 None or []")
+    else:
+        if decision not in ("APPROVE", "REJECT"):
+            errs.append("abstain=False requires decision in {APPROVE, REJECT}")
+        if pred.get("abstain_reason") is not None:
+            errs.append("abstain=False requires abstain_reason None")
+        errs.extend(f"box_norm1000: {e}" for e in box_errors(box))
+    return errs
 
 
 def wilson_ci(k: int, n: int, z: float = 1.96) -> tuple[float, float]:
     """Khoảng tin cậy Wilson score cho tỉ lệ k/n. n == 0 -> (0.0, 1.0)."""
-    # TODO(student): implement theo docstring ở trên.
-    raise NotImplementedError("TODO: wilson_ci")
+    if n <= 0:
+        return (0.0, 1.0)
+    p = k / n
+    z2 = z * z
+    denom = 1 + z2 / n
+    centre = (p + z2 / (2 * n)) / denom
+    half = z * math.sqrt(p * (1 - p) / n + z2 / (4 * n * n)) / denom
+    return (max(0.0, centre - half), min(1.0, centre + half))
