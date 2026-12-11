@@ -88,13 +88,24 @@ Không suy false abstain trên ảnh sạch từ tập chỉ gồm ảnh lỗi/i
 
 ## 7. Handwriting Case
 
-TODO: chọn 1 ca liên quan chữ viết tay và GHI RÕ image_id cùng trace_id của nó (vd `inv_01`; ảnh này phải có
-has_handwriting=true trong gold.jsonl). Đính kèm overlay `overlays/<image_id>.png` (vd `![](overlays/inv_01.png)`);
-TA sẽ đối chiếu với overlay do script chấm tự vẽ. Mô tả bằng lời: gold box ở đâu, pred box ở đâu, model đọc ra gì.
-Phân tích nguyên nhân gốc: lỗi độ phân giải / lỗi ngôn ngữ (đọc sai) / lỗi grounding (khoanh lệch), có bằng chứng
-(raw_response, thử lại với max_pixels cao hơn, crop...). Nếu các ca đã kiểm tra đều thành công, báo cáo trung thực
-kết quả và giới hạn mẫu thử; không tạo hoặc bịa lỗi. Phân tích ca thành công có bằng chứng vẫn đáp ứng mục này.
-Main không có cờ `max_pixels`; dùng bảng sweep và `raw_response`, không sửa CLI để chạy lại.
+**Ca được chọn:** `image_id = pod_01` (ảnh `main` duy nhất có `has_handwriting=true` trong `gold.jsonl`),
+`trace_id = 0a98227156cf46e3`, category `pod`, claim gửi cho model: *"Courier reports the package was delivered and signed."*
+Chạy ở mặc định của notebook (`max_pixels = 401408`): ảnh 1152×864 được server đưa về 704×544, 374 visual tokens, latency 7705 ms.
+
+![Handwriting case pod_01](overlays/pod_01.png)
+
+**Quan sát:**
+- Gold box (xanh lá) `[295, 729, 512, 804]` khoanh sát chữ ký viết tay "Phạm Minh Đức" ở dòng *Signature* phía dưới tờ giấy; gold decision `APPROVE`.
+- Pred box (đỏ) `[107, 132, 938, 912]` bao gần như toàn bộ tờ giấy. Gold box nằm trọn bên trong nên IoU chỉ ≈ 0.03 (diện tích pred ≈ 0.65 ảnh, gold ≈ 0.016) — trượt IoU@0.5.
+- `raw_response`: `{"bbox_2d": [107, 132, 938, 912], "rationale": "The document is a technical report for a POD device, not a delivery slip with a signature.", "decision": "REJECT", "abstain": false, "abstain_reason": null}` → quyết định `REJECT`, sai so với gold. `consistency_fix = null` (box hợp lệ nên pipeline không phải sửa gì).
+
+**Phân tích nguyên nhân gốc:**
+- *Không phải lỗi độ phân giải:* main chạy đúng mức 401408, cũng là sweet spot duy nhất trong bảng sweep (mức duy nhất box hư hại còn sống, IoU 0.78). Chữ viết tay to, nét rõ; ở 704×544 vẫn đọc được.
+- *Không phải lỗi ngôn ngữ/OCR:* rationale cho thấy model đọc đúng tiêu đề in "BÁO CÁO THIẾT BỊ POD_01" (báo cáo thiết bị) và các dòng mô tả thiết bị. Model không cần đọc tên người ký để ra quyết định này.
+- *Nguyên nhân chính là ngữ nghĩa claim ↔ ảnh, kéo theo grounding:* ảnh là một **báo cáo kiểm tra thiết bị** có chữ "POD" trong tên thiết bị, không có gói hàng, không có thông tin người giao/người nhận hàng. Model hiểu "POD" là tên thiết bị chứ không phải *proof of delivery*, nên cho rằng ảnh không chứng minh việc giao hàng và chọn `REJECT`. Vì quyết định là "cả tài liệu không phải phiếu giao hàng", model khoanh cả tờ giấy thay vì khoanh chữ ký — box lệch là hệ quả của cách hiểu này, không phải do model không định vị được chữ ký.
+- Theo rule POD trong prompt ("APPROVE nếu có phiếu giao hàng đã ký"), lập luận của model là có cơ sở: chữ ký có thật nhưng nằm trên một tài liệu không phải phiếu giao hàng. Gold `APPROVE` coi bất kỳ chữ ký nào là bằng chứng giao hàng. Đây là ca **mơ hồ ở dữ liệu/nhãn**, không nên đọc là model "không đọc được chữ viết tay".
+
+**Giới hạn và rủi ro còn lại:** N = 1 ca chữ viết tay, nên không kết luận được độ bền của model với chữ viết tay nói chung. Ca này chưa kiểm tra được khả năng đọc nội dung chữ ký (model không trích tên người ký). Main không có cờ `max_pixels`, nên phân tích dựa trên `raw_response` và bảng sweep, không chạy lại. Để kiểm tra đúng năng lực đọc chữ viết tay trên POD, cần một ảnh phiếu giao hàng thật (có gói hàng hoặc mẫu "Biên nhận giao hàng") với chữ ký của người nhận.
 
 ## 8. Kết luận & hạn chế
 
